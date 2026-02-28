@@ -23,10 +23,8 @@ export default function DriverDetailPage() {
 
   const loadData = useCallback(async () => {
     try {
-      // Get all drivers and find the one matching
-      const drivers = await apiClient.getAllDrivers();
-      const found = drivers.find((d) => d.userId === id);
-      if (found) setDriver(found);
+      const found = await apiClient.getDriverDetail(id);
+      setDriver(found);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erreur");
     } finally {

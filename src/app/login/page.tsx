@@ -8,8 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-
-const API_BASE = "https://confident-dachshund-484.eu-west-1.convex.site";
+import { apiClient } from "@/lib/api-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,43 +25,19 @@ export default function LoginPage() {
 
     try {
       // Step 1: Login
-      const loginRes = await fetch(`${API_BASE}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      const { token } = await apiClient.login(email, password);
 
-      if (!loginRes.ok) {
-        const data = await loginRes.json();
-        throw new Error(data.error || "Identifiants incorrects");
-      }
+      // Step 2: Store token temporarily then get user info
+      localStorage.setItem("amara_admin_token", token);
+      const user = await apiClient.me();
 
-      const { token } = await loginRes.json();
-
-      // Step 2: Get user info and validate role
-      const meRes = await fetch(`${API_BASE}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (!meRes.ok) {
-        throw new Error("Impossible de recuperer les informations utilisateur");
-      }
-
-      const user = await meRes.json();
       const allowedRoles = ["admin", "support", "finance", "ops"];
-
       if (!allowedRoles.includes(user.role)) {
-        // Logout if not admin
-        await fetch(`${API_BASE}/api/auth/logout`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        });
+        await apiClient.logout();
         throw new Error("Acces refuse. Seuls les administrateurs peuvent se connecter.");
       }
 
-      // Step 3: Store token and user info
-      localStorage.setItem("amara_admin_token", token);
+      // Step 3: Store user info
       localStorage.setItem("amara_admin_user", JSON.stringify(user));
 
       toast.success(`Bienvenue, ${user.name} !`);

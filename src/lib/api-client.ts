@@ -12,7 +12,7 @@ import type {
   AuditLog,
 } from "./types";
 
-const API_BASE = "https://confident-dachshund-484.eu-west-1.convex.site";
+const API_BASE = process.env.NEXT_PUBLIC_CONVEX_URL ?? "https://confident-dachshund-484.eu-west-1.convex.site";
 
 class ApiClient {
   private getToken(): string | null {
@@ -181,6 +181,10 @@ class ApiClient {
 
   async getOnlineDrivers(): Promise<DriverProfile[]> {
     return this.get("/api/admin/drivers/online");
+  }
+
+  async getDriverDetail(id: string): Promise<DriverProfile> {
+    return this.get("/api/admin/driver", { id });
   }
 
   async verifyDriver(userId: string) {
